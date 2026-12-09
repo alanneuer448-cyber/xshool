@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>xwshool — klasy 4–8</title>
+  <style>
+    :root {
+      --bg1: #090616;
+      --bg2: #190e33;
+      --card: rgba(19, 14, 40, 0.84);
+      --line: rgba(255, 173, 214, 0.26);
+      --sakura: #ff9fd2;
+      --sakura2: #ffd6ec;
+      --text: #f7f4ff;
+      --muted: #c2b8de;
+      --ok: #38d39f;
+      --bad: #ff6b81;
+      --gold: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(255, 145, 206, 0.26), transparent 34%),
+        radial-gradient(circle at 82% 22%, rgba(124, 92, 255, 0.28), transparent 36%),
+        radial-gradient(circle at 50% 88%, rgba(255, 176, 218, 0.16), transparent 40%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      overflow-x: hidden;
+    }
+    #sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .petal {
+      position: fixed; top: -24px; width: 12px; height: 8px;
+      background: linear-gradient(135deg, var(--sakura2), var(--sakura));
+      border-radius: 80% 0 80% 0; opacity: 0.72;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translate(65px, 108vh) rotate(320deg); }
+    }
+    .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 20px 16px 56px; }
+    header { text-align: center; padding: 14px 0 18px; }
+    .brand {
+      margin: 0;
+      font-size: clamp(2.6rem, 8vw, 4.8rem);
+      letter-spacing: 0.06em;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fff, var(--sakura), #b8a4ff);
+      -webkit-background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 28px rgba(255, 159, 210, 0.35);
+    }
+    .sub { color: var(--muted); margin: 6px 0 14px; font-size: 15px; }
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .pill {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 999px; padding: 7px 13px; font-size: 14px;
+    }
+    .tabs, .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    button, select, input {
+      font: inherit; color: var(--text);
+      background: rgba(29, 21, 58, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 10px; padding: 9px 12px;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--sakura); }
+    button.active { background: linear-gradient(135deg, #c94b97, #6c47ff); border-color: transparent; }
+    button.gold { border-color: var(--gold); color: var(--gold); }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      backdrop-filter: blur(8px);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .ad {
+      border: 1px dashed var(--line); border-radius: 12px; padding: 11px;
+      text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0;
+    }
+    .choices { display: grid; gap: 8px; margin: 10px 0; }
+    .choices button { text-align: left; }
+    .ok { border-color: var(--ok) !important; background: rgba(56, 211, 159, 0.2) !important; }
+    .bad { border-color: var(--bad) !important; background: rgba(255, 107, 129, 0.2) !important; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .flash {
+      border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+      background: rgba(34, 24, 68, 0.85); cursor: pointer; margin: 10px 0;
+    }
+    .hidden { display: none; }
+    h2, h3 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div id="sky"></div>
+  <div class="wrap">
+    <header>
+      <h1 class="brand">xwshool</h1>
+      <p class="sub">Szkoła podstawowa — klasy 4–8 • działy, quizy, fiszki, lektury</p>
+      <div class="hud">
+        <span class="pill">Elo: <strong id="elo">1000</strong></span>
+        <span class="pill">Ranga: <strong id="rank">Start</strong></span>
+        <span class="pill">Status: <strong id="premState">Darmowe</strong></span>
+        <button class="gold" id="togglePrem" type="button">Test Premium (demo)</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="nav">
+      <button class="active" data-tab="dzialy" type="button">Działy i quizy</button>
+      <button data-tab="fiszki" type="button">Fiszki (18h)</button>
+      <button data-tab="online" type="button">Sprawdzian online</button>
+      <button data-tab="lektury" type="button">Lektury</button>
+    </nav>
+
+    <section id="tab-dzialy">
+      <div class="row" id="grades"></div>
+      <div class="row" id="subjects"></div>
+      <div id="topics"></div>
+      <div class="ad">Miejsce na reklamę — dodaj dopiero, gdy wejdą uczniowie</div>
+    </section>
+
+    <section id="tab-fiszki" class="hidden">
+      <div class="card">
+        <h2>Plan sprawdzianu / kartkówki</h2>
+        <div class="row">
+          <select id="planGrade"></select>
+          <select id="planSubject"></select>
+          <input id="planDate" type="date" />
+          <button id="savePlan" type="button">Zapisz termin</button>
+        </div>
+        <p class="muted" id="planInfo"></p>
+      </div>
+      <div class="card">
+        <h2>Dzienne fiszki (reset co 18 godzin)</h2>
+        <p class="muted" id="timerInfo"></p>
+        <div id="flashArea"></div>
+      </div>
+    </section>
+
+    <section id="tab-online" class="hidden">
+      <div class="card">
+        <h2>Trudniejszy sprawdzian online (Premium)</h2>
+        <p class="muted">Dłuższy zestaw mieszany. Działa lokalnie — prawdziwe pojedynki wymagają serwera.</p>
+        <div id="onlineArea"></div>
+      </div>
+    </section>
+
+    <section id="tab-lektury" class="hidden">
+      <div class="row" id="bookGrades"></div>
+      <div id="booksArea"></div>
+    </section>
+  </div>
+
+  <script>
+    const GRADES = new Array(4, 5, 6, 7, 8);
+    const SUBJECTS = ["Matematyka", "Język polski", "Język angielski", "Historia", "Biologia", "Geografia", "Fizyka", "Chemia"];
+
+    const TOPICS = [
+      {
+        id: "m4-ulamki", grade: 4, subject: "Matematyka", title: "Ułamki zwykłe — start",
+        what: "Część całości zapisana kreską: na dole ile równych części, na górze ile bierzesz.",
+        when: "Pizza, godzina (kwadrans = 1/4), miarki i zadania tekstowe.",
+        how: "Najpierw patrz na mianownik (dół). Nie dodawaj dołów przy wspólnym mianowniku.",
+        quiz: [
+          { q: "Tort ma 8 kawałków. Zjadasz 3. Jaki to ułamek?", a: ["3/8", "8/3", "3/5"], ok: 0, why: "3 z 8 równych części." },
+          { q: "Ile to 1/8 + 4/8?", a: ["5/16", "5/8", "4/8"], ok: 1, why: "Dodajesz liczniki, mianownik zostaje." },
+          { q: "Który ułamek równa się 1?", a: ["3/4", "6/6", "7/6"], ok: 1, why: "Wszystkie 6 części z 6 to całość." }
+        ],
+        exam: [
+          { q: "Z 12 zadań zrobiłeś 5. Ile zostało?", a: ["5/12", "7/12", "7/5"], ok: 1, why: "12 - 5 = 7 części z 12." },
+          { q: "Ile to 7/9 - 2/9?", a: ["5/9", "5/0", "9/9"], ok: 0, why: "7 - 2 = 5, mianownik 9." },
+          { q: "Co oznacza mianownik?", a: ["Ile części zabrano", "Na ile równych części podzielono całość", "Wynik mnożenia"], ok: 1, why: "Mianownik mówi o podziale całości." },
+          { q: "Ile minut to 1/4 godziny?", a: ["10", "15", "20"], ok: 1, why: "60 : 4 = 15 minut." }
+        ],
+        cards: [
+          { f: "Licznik", b: "Liczba nad kreską — ile części bierzesz." },
+          { f: "Mianownik", b: "Liczba pod kreską — na ile równych części dzielisz całość." }
+        ]
+      },
+      {
+        id: "m7-procenty", grade: 7, subject: "Matematyka", title: "Procenty bez wzorów",
+        what: "Procent to setna część liczby: 100% = całość, 1% = 1/100.",
+        when: "Obniżki, podwyżki, stężenia i wykresy.",
+        how: "Licz z kotwic: 10% (przecinek w lewo), 5% (połowa z 10%), 1% (przez 100).",
+        quiz: [
+          { q: "Ile to 10% z 340?", a: ["3,4", "34", "68"], ok: 1, why: "Przesuwasz przecinek o 1 miejsce." },
+          { q: "Bluza za 120 zł tanieje o 25%. Nowa cena?", a: ["80 zł", "90 zł", "95 zł"], ok: 1, why: "1/4 ze 120 to 30; 120 - 30 = 90." },
+          { q: "Ile to 15% z 60?", a: ["6", "9", "12"], ok: 1, why: "10% = 6, 5% = 3, razem 9." }
+        ],
+        exam: [
+          { q: "Cena 200 zł rośnie o 10%, potem spada o 10%. Ile wynosi?", a: ["200 zł", "198 zł", "190 zł"], ok: 1, why: "200 -> 220 -> 220 - 22 = 198 zł." },
+          { q: "Ile to 1% z 450?", a: ["45", "4,5", "0,45"], ok: 1, why: "450 : 100 = 4,5." },
+          { q: "12 uczniów z 40 ma szóstkę. Jaki to procent?", a: ["25%", "30%", "35%"], ok: 1, why: "12/40 = 3/10 = 30%." },
+          { q: "Co znaczy wzrost o 50%?", a: ["Plus połowa wartości", "Razy 50", "Plus 50"], ok: 0, why: "50% to połowa liczby wyjściowej." }
+        ],
+        cards: [
+          { f: "Jak szybko policzyć 10%?", b: "Przesuwasz przecinek o jedno miejsce w lewo." },
+          { f: "Czemu +10% i -10% nie wraca do startu?", b: "Obniżka liczy się już od większej kwoty." }
+        ]
+      },
+      {
+        id: "p6-czesci", grade: 6, subject: "Język polski", title: "Części mowy — rozróżnianie",
+        what: "Podział wyrazów po tym, co oznaczają i czy się odmieniają.",
+        when: "Rozbiór zdania, testy i poprawa powtórzeń.",
+        how: "Pytaj o rolę w zdaniu, nie zgaduj po samym wyglądzie wyrazu.",
+        quiz: [
+          { q: "Które słowo to przysłówek?", a: ["szybki", "szybko", "szybkość"], ok: 1, why: "Odpowiada na pytanie jak? i się nie odmienia." },
+          { q: "Na co odpowiada przymiotnik?", a: ["kto? co?", "jaki? jaka? jakie?", "co robi?"], ok: 1, why: "Opisuje cechę rzeczownika." },
+          { q: "Która część mowy odmienia się przez czasy?", a: ["czasownik", "rzeczownik", "przyimek"], ok: 0, why: "Przeszły, teraźniejszy, przyszły." }
+        ],
+        exam: [
+{ q: "W 'biegł szybko' słowo 'szybko' określa...", a: ["rzeczownik", "czasownik", "spójnik"], ok: 1, why: "Mówi, jak biegł." },
+{ q: "'Bieganie' to...", a: ["czasownik", "rzeczownik", "przysłówek"], ok: 1, why: "Co? bieganie — rzeczownik odczasownikowy." },
+{ q: "Nieodmienna część mowy to...", a: ["przyimek", "przymiotnik", "zaimek rzeczowny"], ok: 0, why: "Np. w, na, pod nie zmienia formy." },
+{ q: "Po co szukać orzeczenia najpierw?", a: ["Ustawia całe zdanie", "Dla ładnego pisma", "Nie trzeba"], ok: 0, why: "Od niego łatwiej znaleźć podmiot." }
+],
+cards: [
+{ f: "Przymiotnik vs przysłówek", b: "Przymiotnik: jaki? (ładny). Przysłówek: jak? (ładnie)." },
+{ f: "Pułapka: bieganie / czytanie", b: "To rzeczowniki, nie czasowniki." }
+]
+}
+];
+const BOOKS = [
+{
+grade: 4, title: "Akademia pana Kleksa", author: "Jan Brzechwa",
+plot: "Adaś Niezgódka trafia do niezwykłej szkoły, w której lekcje uczą wyobraźni zamiast wkuwania. Sielankę psuje szpak Mateusz i mroczny wątek lalki Alojzego, po którym akademia znika.",
+themes: "Wyobraźnia, przyjaźń, granice sztuczności i pychy.",
+trap: "Nie myl Mateusza (szpaka z historią księcia) z Alojzym."
+},
+{
+grade: 7, title: "Zemsta", author: "Aleksander Fredro",
+plot: "Cześnik i Rejent dzielą jeden zamek i kłócą się o mur graniczny. Zamiast wielkiej wojny dostajesz intrygi wokół ślubu Klary i Wacława oraz komizm Papkina.",
+themes: "Pieniactwo, pozory odwagi, zgoda wymuszona okolicznościami.",
+trap: "Cześnik jest wybuchowy, Rejent cichy i mściwy — nie zamieniaj ich."
+},
+{
+grade: 8, title: "Kamienie na szaniec", author: "Aleksander Kamiński",
+plot: "Rudy, Alek i Zośka przechodzą od harcerstwa i Małego Sabotażu do akcji zbrojnych w okupowanej Warszawie. Książka pokazuje koszt przyjaźni i decyzji bez lukru.",
+themes: "Braterstwo, odpowiedzialność, dorastanie w wojnie.",
+trap: "Akcja pod Arsenałem to odbicie Rudego — pamiętaj role całej trójki."
+}
+];
+const RESET_MS = 18 * 60 * 60 * 1000;
+const KEY = "xwshool_v1";
+const load = () => JSON.parse(localStorage.getItem(KEY) || "null") || {
+elo: 1000, premium: false, plan: null, deckReset: 0, deckDone: []
+};
+let state = load();
+let curGrade = 4, curSubject = "Matematyka", curBookGrade = 7;
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); renderHud(); };
+const rankName = e => e < 1050 ? "Start" : e < 1200 ? "Brąz" : e < 1400 ? "Srebro" : "Złoto";
+const addElo = d => { state.elo = Math.max(100, state.elo + d); save(); };
+const sky = document.getElementById("sky");
+for (let i = 0; i < 18; i++) {
+const p = document.createElement("div");
+p.className = "petal";
+p.style.left = (i * 5.7 % 100) + "vw";
+p.style.animationDuration = (8 + (i % 6) * 2) + "s";
+p.style.animationDelay = -(i * 1.1) + "s";
+sky.appendChild(p);
+}
+function renderHud() {
+document.getElementById("elo").textContent = state.elo;
+document.getElementById("rank").textContent = rankName(state.elo);
+document.getElementById("premState").textContent = state.premium ? "Premium (demo)" : "Darmowe";
+document.getElementById("togglePrem").textContent = state.premium ? "Wyłącz Premium" : "Test Premium (demo)";
+}
+document.getElementById("togglePrem").onclick = () => {
+state.premium = !state.premium;
+save();
+renderTopics();
+renderOnline();
+};
+document.getElementById("nav").onclick = e => {
+const tab = e.target.dataset.tab;
+if (!tab) return;
+document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+["dzialy", "fiszki", "online", "lektury"].forEach(id =>
+document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab)
+);
+if (tab === "fiszki") renderFlash();
+if (tab === "online") renderOnline();
+if (tab === "lektury") renderBooks();
+};
+function renderFilters() {
+const gBox = document.getElementById("grades");
+gBox.innerHTML = "";
+GRADES.forEach(g => {
+const b = document.createElement("button");
+b.type = "button";
+b.textContent = "Klasa " + g;
+b.className = g === curGrade ? "active" : "";
+b.onclick = () => { curGrade = g; renderFilters(); renderTopics(); };
+gBox.appendChild(b);
+});
+const sBox = document.getElementById("subjects");
+sBox.innerHTML = "";
+SUBJECTS.forEach(s => {
+const b = document.createElement("button");
+b.type = "button";
+b.textContent = s;
+b.className = s === curSubject ? "active" : "";
+b.onclick = () => { curSubject = s; renderFilters(); renderTopics(); };
+sBox.appendChild(b);
+});
+}
+function runQuiz(box, items, gain, loss) {
+let i = 0;
+const show = () => {
+const it = items[i];
+box.innerHTML = <p><strong>${i + 1}/${items.length}.</strong> ${it.q}</p><div class="choices"></div><p class="muted" id="why"></p>;
+const c = box.querySelector(".choices");
+let locked = false;
+it.a.forEach((txt, idx) => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.textContent = txt;
+btn.onclick = () => {
+if (locked) return;
+locked = true;
+const ok = idx === it.ok;
+btn.classList.add(ok ? "ok" : "bad");
+addElo(ok ? gain : -loss);
+box.querySelector("#why").textContent = (ok ? +${gain} Elo.  : -${loss} Elo. ) + it.why;
+if (i + 1 < items.length) {
+const next = document.createElement("button");
+next.type = "button";
+next.textContent = "Następne pytanie";
+next.onclick = () => { i++; show(); };
+box.appendChild(next);
+}
+};
+c.appendChild(btn);
+});
+};
+show();
+}
+function renderTopics() {
+const box = document.getElementById("topics");
+const list = TOPICS.filter(t => t.grade === curGrade && t.subject === curSubject);
+if (!list.length) {
+box.innerHTML = <div class="card"><h3>Klasa ${curGrade} — ${curSubject}</h3><p class="muted">Ten dział nie ma jeszcze wpisu. Dopisz go w tablicy TOPICS w kodzie.</p></div>;
+return;
+}
+box.innerHTML = "";
+list.forEach(t => {
+const el = document.createElement("article");
+el.className = "card";
+el.innerHTML = `
+${t.title}
+O co chodzi: ${t.what}
+Kiedy tego używasz: ${t.when}
+Jak robić: ${t.how}
+Darmowy quiz (${t.quiz.length} pyt.)
+Sprawdzian próbny — Premium
+
+
+; const slot = el.querySelector(".quiz-slot"); el.querySelector('[data-mode="quiz"]').onclick = () => runQuiz(slot, t.quiz, 10, 4); el.querySelector('[data-mode="exam"]').onclick = () => { if (!state.premium) { slot.innerHTML = Wymaga Premium. Prawdziwych płatności nie zrobisz samym HTML-em — kliknij „Test Premium (demo)” u góry, żeby sprawdzić tryb.`;
+return;
+}
+runQuiz(slot, t.exam, 18, 8);
+};
+box.appendChild(el);
+});
+}
+function initPlanControls() {
+const pg = document.getElementById("planGrade");
+const ps = document.getElementById("planSubject");
+GRADES.forEach(g => pg.add(new Option("Klasa " + g, g)));
+SUBJECTS.forEach(s => ps.add(new Option(s, s)));
+document.getElementById("savePlan").onclick = () => {
+state.plan = { grade: Number(pg.value), subject: ps.value, date: document.getElementById("planDate").value || "wkrótce" };
+save();
+renderFlash();
+};
+}
+function renderFlash() {
+const now = Date.now();
+if (now >= state.deckReset) {
+state.deckReset = now + RESET_MS;
+state.deckDone = [];
+save();
+}
+const leftH = Math.max(1, Math.ceil((state.deckReset - now) / 3600000));
+document.getElementById("timerInfo").textContent = Następny reset fiszek za ok. ${leftH} godz. (cykl 18h).;
+document.getElementById("planInfo").textContent = state.plan
+? Wybrano: klasa ${state.plan.grade}, ${state.plan.subject}, termin: ${state.plan.date}.
+: "Nie zaznaczono sprawdzianu — lecą fiszki ze wszystkich wpisanych działów.";
+let pool = TOPICS;
+if (state.plan) {
+const hit = TOPICS.filter(t => t.grade === state.plan.grade && t.subject === state.plan.subject);
+if (hit.length) pool = hit;
+}
+const cards = pool.flatMap(t => t.cards.map((c, idx) => ({ id: ${t.id}-${idx}, ...c })));
+const todo = cards.filter(c => !state.deckDone.includes(c.id));
+const area = document.getElementById("flashArea");
+if (!todo.length) {
+area.innerHTML = <p class="muted">Dzisiejsza pula zrobiona. Wróć po resecie 18h.</p>;
+return;
+}
+const card = todo[0];
+let flipped = false;
+area.innerHTML = <div class="flash" id="cardBox"><strong>${card.f}</strong><p class="muted">Kliknij, żeby zobaczyć odpowiedź</p></div> <div class="row"> <button type="button" id="knew">Umiem (+8 Elo)</button> <button type="button" id="missed">Powtórz (-3 Elo)</button> </div>;
+area.querySelector("#cardBox").onclick = () => {
+flipped = !flipped;
+area.querySelector("#cardBox").innerHTML = flipped
+? <strong>${card.b}</strong><p class="muted">Przód: ${card.f}</p>
+: <strong>${card.f}</strong><p class="muted">Kliknij, żeby zobaczyć odpowiedź</p>;
+};
+area.querySelector("#knew").onclick = () => { state.deckDone.push(card.id); addElo(8); renderFlash(); };
+area.querySelector("#missed").onclick = () => { state.deckDone.push(card.id); addElo(-3); renderFlash(); };
+}
+function renderOnline() {
+const area = document.getElementById("onlineArea");
+if (!state.premium) {
+area.innerHTML = <p class="muted">Zablokowane (Premium). Włącz „Test Premium (demo)” u góry.</p>;
+return;
+}
+const mixed = TOPICS.flatMap(t => t.exam);
+runQuiz(area, mixed, 22, 10);
+}
+function renderBooks() {
+const bar = document.getElementById("bookGrades");
+bar.innerHTML = "";
+GRADES.forEach(g => {
+const b = document.createElement("button");
+b.type = "button";
+b.textContent = "Klasa " + g;
+b.className = g === curBookGrade ? "active" : "";
+b.onclick = () => { curBookGrade = g; renderBooks(); };
+bar.appendChild(b);
+});
+const area = document.getElementById("booksArea");
+const list = BOOKS.filter(b => b.grade === curBookGrade);
+if (!list.length) {
+area.innerHTML = <div class="card"><p class="muted">Brak lektur dla klasy ${curBookGrade} — dopisz je w tablicy BOOKS.</p></div>;
+return;
+}
+area.innerHTML = <div class="grid">${list.map(b => 
+
+${b.title}
+\({b.author} • klasa \){b.grade}
+${b.plot}
+Motywy: ${b.themes}
+Pułapka na teście: ${b.trap}
+).join("")}</div>;
+}
+renderHud();
+renderFilters();
+renderTopics();
+initPlanControls();

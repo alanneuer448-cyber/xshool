@@ -1,4 +1,4 @@
-<!doctype html 
+<!doctype html>
 <html lang="pl">
 <head>
   <meta charset="utf-8" />
@@ -6,10 +6,10 @@
   <title>xwshool — klasy 4–8</title>
   <style>
     :root {
-      --bg1: #090616;
-      --bg2: #190e33;
+      --bg1: #070413;
+      --bg2: #1b0e38;
       --card: rgba(19, 14, 40, 0.84);
-      --line: rgba(255, 173, 214, 0.26);
+      --line: rgba(255, 173, 214, 0.28);
       --sakura: #ff9fd2;
       --sakura2: #ffd6ec;
       --text: #f7f4ff;
@@ -25,21 +25,46 @@
       color: var(--text);
       min-height: 100vh;
       background:
-        radial-gradient(circle at 18% 15%, rgba(255, 145, 206, 0.26), transparent 34%),
-        radial-gradient(circle at 82% 22%, rgba(124, 92, 255, 0.28), transparent 36%),
-        radial-gradient(circle at 50% 88%, rgba(255, 176, 218, 0.16), transparent 40%),
+        radial-gradient(circle at 16% 14%, rgba(255, 145, 206, 0.30), transparent 34%),
+        radial-gradient(circle at 84% 20%, rgba(124, 92, 255, 0.32), transparent 38%),
+        radial-gradient(circle at 52% 88%, rgba(255, 176, 218, 0.18), transparent 42%),
         linear-gradient(160deg, var(--bg1), var(--bg2));
       overflow-x: hidden;
     }
-    #sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    #sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .moon {
+      position: fixed; top: 34px; right: 7vw; width: 76px; height: 76px; border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #fff8fc, #ffd2ea 58%, #c79bff);
+      box-shadow: 0 0 42px rgba(255, 182, 224, 0.55), 0 0 90px rgba(138, 102, 255, 0.35);
+      opacity: 0.9;
+    }
+    .ring {
+      position: fixed; top: 64px; right: calc(7vw - 18px); width: 112px; height: 22px;
+      border: 1.5px solid rgba(255, 214, 236, 0.48); border-radius: 50%;
+      transform: rotate(-16deg);
+    }
+    .branch {
+      position: fixed; top: -6px; left: -12px; width: 240px; height: 120px;
+      border-bottom: 3px solid rgba(255, 190, 224, 0.28);
+      border-radius: 0 0 120px 0;
+      transform: rotate(-8deg);
+    }
+    .star {
+      position: fixed; border-radius: 50%; background: #fff;
+      animation: twinkle ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
     .petal {
       position: fixed; top: -24px; width: 12px; height: 8px;
       background: linear-gradient(135deg, var(--sakura2), var(--sakura));
-      border-radius: 80% 0 80% 0; opacity: 0.72;
+      border-radius: 80% 0 80% 0; opacity: 0.78;
       animation: fall linear infinite;
     }
     @keyframes fall {
-      to { transform: translate(65px, 108vh) rotate(320deg); }
+      to { transform: translate(75px, 108vh) rotate(360deg); }
     }
     .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 20px 16px 56px; }
     header { text-align: center; padding: 14px 0 18px; }
@@ -94,7 +119,11 @@
   </style>
 </head>
 <body>
-  <div id="sky"></div>
+  <div id="sky">
+    <div class="moon"></div>
+    <div class="ring"></div>
+    <div class="branch"></div>
+  </div>
   <div class="wrap">
     <header>
       <h1 class="brand">xwshool</h1>
@@ -142,7 +171,7 @@
     <section id="tab-online" class="hidden">
       <div class="card">
         <h2>Trudniejszy sprawdzian online (Premium)</h2>
-        <p class="muted">Dłuższy zestaw mieszany. Działa lokalnie — prawdziwe pojedynki wymagają serwera.</p>
+        <p class="muted">Dłuższy zestaw mieszany. Działa lokalnie — logowanie Google i rywalizacja wymagają serwera.</p>
         <div id="onlineArea"></div>
       </div>
     </section>
@@ -154,76 +183,84 @@
   </div>
 
   <script>
-    const GRADES =;
-    const SUBJECTS = ["Matematyka", "Język polski", "Język angielski", "Historia", "Biologia", "Geografia", "Fizyka", "Chemia"];
+    const GRADES = new Array(4, 5, 6, 7, 8);
+    const SUBJECTS = new Array(
+      "Matematyka",
+      "Język polski",
+      "Język angielski",
+      "Historia",
+      "Biologia",
+      "Geografia",
+      "Fizyka",
+      "Chemia"
+    );
 
-    // Tutaj dopisujesz kolejne działy, pytania i fiszki.
-    const TOPICS = [
+    const TOPICS = new Array(
       {
         id: "m4-ulamki", grade: 4, subject: "Matematyka", title: "Ułamki zwykłe — start",
         what: "Część całości zapisana kreską: na dole ile równych części, na górze ile bierzesz.",
         when: "Pizza, godzina (kwadrans = 1/4), miarki i zadania tekstowe.",
         how: "Najpierw patrz na mianownik (dół). Nie dodawaj dołów przy wspólnym mianowniku.",
-        quiz: [
-          { q: "Tort ma 8 kawałków. Zjadasz 3. Jaki to ułamek?", a: ["3/8", "8/3", "3/5"], ok: 0, why: "3 z 8 równych części." },
-          { q: "Ile to 1/8 + 4/8?", a: ["5/16", "5/8", "4/8"], ok: 1, why: "Dodajesz liczniki, mianownik zostaje." },
-          { q: "Który ułamek równa się 1?", a: ["3/4", "6/6", "7/6"], ok: 1, why: "Wszystkie 6 części z 6 to całość." }
-        ],
-        exam: [
-          { q: "Z 12 zadań zrobiłeś 5. Ile zostało?", a: ["5/12", "7/12", "7/5"], ok: 1, why: "12 - 5 = 7 części z 12." },
-          { q: "Ile to 7/9 - 2/9?", a: ["5/9", "5/0", "9/9"], ok: 0, why: "7 - 2 = 5, mianownik 9." },
-          { q: "Co oznacza mianownik?", a: ["Ile części zabrano", "Na ile równych części podzielono całość", "Wynik mnożenia"], ok: 1, why: "Mianownik mówi o podziale całości." },
-          { q: "Ile minut to 1/4 godziny?", a: ["10", "15", "20"], ok: 1, why: "60 : 4 = 15 minut." }
-        ],
-        cards: [
+        quiz: new Array(
+          { q: "Tort ma 8 kawałków. Zjadasz 3. Jaki to ułamek?", a: new Array("3/8", "8/3", "3/5"), ok: 0, why: "3 z 8 równych części." },
+          { q: "Ile to 1/8 + 4/8?", a: new Array("5/16", "5/8", "4/8"), ok: 1, why: "Dodajesz liczniki, mianownik zostaje." },
+          { q: "Który ułamek równa się 1?", a: new Array("3/4", "6/6", "7/6"), ok: 1, why: "Wszystkie 6 części z 6 to całość." }
+        ),
+        exam: new Array(
+          { q: "Z 12 zadań zrobiłeś 5. Ile zostało?", a: new Array("5/12", "7/12", "7/5"), ok: 1, why: "12 - 5 = 7 części z 12." },
+          { q: "Ile to 7/9 - 2/9?", a: new Array("5/9", "5/0", "9/9"), ok: 0, why: "7 - 2 = 5, mianownik 9." },
+          { q: "Co oznacza mianownik?", a: new Array("Ile części zabrano", "Na ile równych części podzielono całość", "Wynik mnożenia"), ok: 1, why: "Mianownik mówi o podziale całości." },
+          { q: "Ile minut to 1/4 godziny?", a: new Array("10", "15", "20"), ok: 1, why: "60 : 4 = 15 minut." }
+        ),
+        cards: new Array(
           { f: "Licznik", b: "Liczba nad kreską — ile części bierzesz." },
           { f: "Mianownik", b: "Liczba pod kreską — na ile równych części dzielisz całość." }
-        ]
+        )
       },
       {
         id: "m7-procenty", grade: 7, subject: "Matematyka", title: "Procenty bez wzorów",
         what: "Procent to setna część liczby: 100% = całość, 1% = 1/100.",
         when: "Obniżki, podwyżki, stężenia i wykresy.",
         how: "Licz z kotwic: 10% (przecinek w lewo), 5% (połowa z 10%), 1% (przez 100).",
-        quiz: [
-          { q: "Ile to 10% z 340?", a: ["3,4", "34", "68"], ok: 1, why: "Przesuwasz przecinek o 1 miejsce." },
-          { q: "Bluza za 120 zł tanieje o 25%. Nowa cena?", a: ["80 zł", "90 zł", "95 zł"], ok: 1, why: "1/4 ze 120 to 30; 120 - 30 = 90." },
-          { q: "Ile to 15% z 60?", a: ["6", "9", "12"], ok: 1, why: "10% = 6, 5% = 3, razem 9." }
-        ],
-        exam: [
-          { q: "Cena 200 zł rośnie o 10%, potem spada o 10%. Ile wynosi?", a: ["200 zł", "198 zł", "190 zł"], ok: 1, why: "200 -> 220 -> 220 - 22 = 198 zł." },
-          { q: "Ile to 1% z 450?", a: ["45", "4,5", "0,45"], ok: 1, why: "450 : 100 = 4,5." },
-          { q: "12 uczniów z 40 ma szóstkę. Jaki to procent?", a: ["25%", "30%", "35%"], ok: 1, why: "12/40 = 3/10 = 30%." },
-          { q: "Co znaczy wzrost o 50%?", a: ["Plus połowa wartości", "Razy 50", "Plus 50"], ok: 0, why: "50% to połowa liczby wyjściowej." }
-        ],
-        cards: [
-          { f: "Jak szybko policzyć 10%?", b: "Przesuwasz przecinek o jedno miejsce w lewo." },
-          { f: "Czemu +10% i -10% nie wraca do startu?", b: "Obniżka liczy się już od większej kwoty." }
-        ]
-      },
-      {
-        id: "p6-czesci", grade: 6, subject: "Język polski", title: "Części mowy — rozróżnianie",
-        what: "Podział wyrazów po tym, co oznaczają i czy się odmieniają.",
-        when: "Rozbiór zdania, testy i poprawa powtórzeń.",
-        how: "Pytaj o rolę w zdaniu, nie zgaduj po samym wyglądzie wyrazu.",
-        quiz: [
-          { q: "Które słowo to przysłówek?", a: ["szybki", "szybko", "szybkość"], ok: 1, why: "Odpowiada na pytanie jak? i się nie odmienia." },
-          { q: "Na co odpowiada przymiotnik?", a: ["kto? co?", "jaki? jaka? jakie?", "co robi?"], ok: 1, why: "Opisuje cechę rzeczownika." },
-{ q: "Która część mowy odmienia się przez czasy?", a: ["czasownik", "rzeczownik", "przyimek"], ok: 0, why: "Przeszły, teraźniejszy, przyszły." }
-],
-exam: [
-{ q: "W 'biegł szybko' słowo 'szybko' określa...", a: ["rzeczownik", "czasownik", "spójnik"], ok: 1, why: "Mówi, jak biegł." },
-{ q: "'Bieganie' to...", a: ["czasownik", "rzeczownik", "przysłówek"], ok: 1, why: "Co? bieganie — rzeczownik odczasownikowy." },
-{ q: "Nieodmienna część mowy to...", a: ["przyimek", "przymiotnik", "zaimek rzeczowny"], ok: 0, why: "Np. w, na, pod nie zmienia formy." },
-{ q: "Po co szukać orzeczenia najpierw?", a: ["Ustawia całe zdanie", "Dla ładnego pisma", "Nie trzeba"], ok: 0, why: "Od niego łatwiej znaleźć podmiot." }
-],
-cards: [
+        quiz: new Array(
+          { q: "Ile to 10% z 340?", a: new Array("3,4", "34", "68"), ok: 1, why: "Przesuwasz przecinek o 1 miejsce." },
+          { q: "Bluza za 120 zł tanieje o 25%. Nowa cena?", a: new Array("80 zł", "90 zł", "95 zł"), ok: 1, why: "1/4 ze 120 to 30; 120 - 30 = 90." },
+          { q: "Ile to 15% z 60?", a: new Array("6", "9", "12"), ok: 1, why: "10% = 6, 5% = 3, razem 9." }
+        ),
+        exam: new Array(
+          { q: "Cena 200 zł rośnie o 10%, potem spada o 10%. Ile wynosi?", a: new Array("200 zł", "198 zł", "190 zł"), ok: 1, why: "200 -> 220 -> 220 - 22 = 198 zł." },
+{ q: "Ile to 1% z 450?", a: new Array("45", "4,5", "0,45"), ok: 1, why: "450 : 100 = 4,5." },
+{ q: "12 uczniów z 40 ma szóstkę. Jaki to procent?", a: new Array("25%", "30%", "35%"), ok: 1, why: "12/40 = 3/10 = 30%." },
+{ q: "Co znaczy wzrost o 50%?", a: new Array("Plus połowa wartości", "Razy 50", "Plus 50"), ok: 0, why: "50% to połowa liczby wyjściowej." }
+),
+cards: new Array(
+{ f: "Jak szybko policzyć 10%?", b: "Przesuwasz przecinek o jedno miejsce w lewo." },
+{ f: "Czemu +10% i -10% nie wraca do startu?", b: "Obniżka liczy się już od większej kwoty." }
+)
+},
+{
+id: "p6-czesci", grade: 6, subject: "Język polski", title: "Części mowy — rozróżnianie",
+what: "Podział wyrazów po tym, co oznaczają i czy się odmieniają.",
+when: "Rozbiór zdania, testy i poprawa powtórzeń.",
+how: "Pytaj o rolę w zdaniu, nie zgaduj po samym wyglądzie wyrazu.",
+quiz: new Array(
+{ q: "Które słowo to przysłówek?", a: new Array("szybki", "szybko", "szybkość"), ok: 1, why: "Odpowiada na pytanie jak? i się nie odmienia." },
+{ q: "Na co odpowiada przymiotnik?", a: new Array("kto? co?", "jaki? jaka? jakie?", "co robi?"), ok: 1, why: "Opisuje cechę rzeczownika." },
+{ q: "Która część mowy odmienia się przez czasy?", a: new Array("czasownik", "rzeczownik", "przyimek"), ok: 0, why: "Przeszły, teraźniejszy, przyszły." }
+),
+exam: new Array(
+{ q: "W 'biegł szybko' słowo 'szybko' określa...", a: new Array("rzeczownik", "czasownik", "spójnik"), ok: 1, why: "Mówi, jak biegł." },
+{ q: "'Bieganie' to...", a: new Array("czasownik", "rzeczownik", "przysłówek"), ok: 1, why: "Co? bieganie — rzeczownik odczasownikowy." },
+{ q: "Nieodmienna część mowy to...", a: new Array("przyimek", "przymiotnik", "zaimek rzeczowny"), ok: 0, why: "Np. w, na, pod nie zmienia formy." },
+{ q: "Po co szukać orzeczenia najpierw?", a: new Array("Ustawia całe zdanie", "Dla ładnego pisma", "Nie trzeba"), ok: 0, why: "Od niego łatwiej znaleźć podmiot." }
+),
+cards: new Array(
 { f: "Przymiotnik vs przysłówek", b: "Przymiotnik: jaki? (ładny). Przysłówek: jak? (ładnie)." },
 { f: "Pułapka: bieganie / czytanie", b: "To rzeczowniki, nie czasowniki." }
-]
+)
 }
-];
-const BOOKS = [
+);
+const BOOKS = new Array(
 {
 grade: 4, title: "Akademia pana Kleksa", author: "Jan Brzechwa",
 plot: "Adaś Niezgódka trafia do niezwykłej szkoły, w której lekcje uczą wyobraźni zamiast wkuwania. Sielankę psuje szpak Mateusz i mroczny wątek lalki Alojzego, po którym akademia znika.",
@@ -242,11 +279,11 @@ plot: "Rudy, Alek i Zośka przechodzą od harcerstwa i Małego Sabotażu do akcj
 themes: "Braterstwo, odpowiedzialność, dorastanie w wojnie.",
 trap: "Akcja pod Arsenałem to odbicie Rudego — pamiętaj role całej trójki."
 }
-];
+);
 const RESET_MS = 18 * 60 * 60 * 1000;
 const KEY = "xwshool_v1";
 const load = () => JSON.parse(localStorage.getItem(KEY) || "null") || {
-elo: 1000, premium: false, plan: null, deckReset: 0, deckDone: []
+elo: 1000, premium: false, plan: null, deckReset: 0, deckDone: new Array()
 };
 let state = load();
 let curGrade = 4, curSubject = "Matematyka", curBookGrade = 7;
@@ -254,12 +291,24 @@ const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); renderHud
 const rankName = e => e < 1050 ? "Start" : e < 1200 ? "Brąz" : e < 1400 ? "Srebro" : "Złoto";
 const addElo = d => { state.elo = Math.max(100, state.elo + d); save(); };
 const sky = document.getElementById("sky");
-for (let i = 0; i < 18; i++) {
+for (let i = 0; i < 42; i++) {
+const s = document.createElement("div");
+s.className = "star";
+const size = (i % 3) + 1.5;
+s.style.width = size + "px";
+s.style.height = size + "px";
+s.style.left = ((i * 23.7) % 100) + "vw";
+s.style.top = ((i * 17.3) % 92) + "vh";
+s.style.animationDuration = (2.2 + (i % 5) * 0.9) + "s";
+s.style.animationDelay = -(i * 0.4) + "s";
+sky.appendChild(s);
+}
+for (let i = 0; i < 28; i++) {
 const p = document.createElement("div");
 p.className = "petal";
-p.style.left = (i * 5.7 % 100) + "vw";
-p.style.animationDuration = (8 + (i % 6) * 2) + "s";
-p.style.animationDelay = -(i * 1.1) + "s";
+p.style.left = ((i * 3.7) % 100) + "vw";
+p.style.animationDuration = (7 + (i % 6) * 2) + "s";
+p.style.animationDelay = -(i * 0.9) + "s";
 sky.appendChild(p);
 }
 function renderHud() {
@@ -278,7 +327,7 @@ document.getElementById("nav").onclick = e => {
 const tab = e.target.dataset.tab;
 if (!tab) return;
 document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-["dzialy", "fiszki", "online", "lektury"].forEach(id =>
+new Array("dzialy", "fiszki", "online", "lektury").forEach(id =>
 document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab)
 );
 if (tab === "fiszki") renderFlash();
@@ -310,7 +359,7 @@ sBox.appendChild(b);
 function runQuiz(box, items, gain, loss) {
 let i = 0;
 const show = () => {
-const it = items[i];
+const it = items.at(i);
 box.innerHTML = <p><strong>${i + 1}/${items.length}.</strong> ${it.q}</p><div class="choices"></div><p class="muted" id="why"></p>;
 const c = box.querySelector(".choices");
 let locked = false;
@@ -342,7 +391,7 @@ function renderTopics() {
 const box = document.getElementById("topics");
 const list = TOPICS.filter(t => t.grade === curGrade && t.subject === curSubject);
 if (!list.length) {
-box.innerHTML = <div class="card"><h3>Klasa ${curGrade} — ${curSubject}</h3><p class="muted">Ten dział nie ma jeszcze wpisu. Dopisz go w tablicy TOPICS w kodzie.</p></div>;
+box.innerHTML = <div class="card"><h3>Klasa ${curGrade} — ${curSubject}</h3><p class="muted">Ten dział nie ma jeszcze wpisu. Dopisz go w TOPICS.</p></div>;
 return;
 }
 box.innerHTML = "";
@@ -358,7 +407,7 @@ Darmowy quiz (${t.quiz.length} pyt.)
 Sprawdzian próbny — Premium
 
 
-; const slot = el.querySelector(".quiz-slot"); el.querySelector('[data-mode="quiz"]').onclick = () => runQuiz(slot, t.quiz, 10, 4); el.querySelector('[data-mode="exam"]').onclick = () => { if (!state.premium) { slot.innerHTML = Wymaga Premium. Prawdziwych płatności nie zrobisz samym HTML-em — kliknij „Test Premium (demo)” u góry, żeby sprawdzić tryb.`;
+; const slot = el.querySelector(".quiz-slot"); el.querySelector(".qbtn").onclick = () => runQuiz(slot, t.quiz, 10, 4); el.querySelector(".ebtn").onclick = () => { if (!state.premium) { slot.innerHTML = Wymaga Premium. Kliknij „Test Premium (demo)” u góry.`;
 return;
 }
 runQuiz(slot, t.exam, 18, 8);
@@ -381,7 +430,7 @@ function renderFlash() {
 const now = Date.now();
 if (now >= state.deckReset) {
 state.deckReset = now + RESET_MS;
-state.deckDone = [];
+state.deckDone = new Array();
 save();
 }
 const leftH = Math.max(1, Math.ceil((state.deckReset - now) / 3600000));
@@ -401,7 +450,7 @@ if (!todo.length) {
 area.innerHTML = <p class="muted">Dzisiejsza pula zrobiona. Wróć po resecie 18h.</p>;
 return;
 }
-const card = todo[0];
+const card = todo.at(0);
 let flipped = false;
 area.innerHTML = <div class="flash" id="cardBox"><strong>${card.f}</strong><p class="muted">Kliknij, żeby zobaczyć odpowiedź</p></div> <div class="row"> <button type="button" id="knew">Umiem (+8 Elo)</button> <button type="button" id="missed">Powtórz (-3 Elo)</button> </div>;
 area.querySelector("#cardBox").onclick = () => {
@@ -436,7 +485,7 @@ bar.appendChild(b);
 const area = document.getElementById("booksArea");
 const list = BOOKS.filter(b => b.grade === curBookGrade);
 if (!list.length) {
-area.innerHTML = <div class="card"><p class="muted">Brak lektur dla klasy ${curBookGrade} — dopisz je w tablicy BOOKS.</p></div>;
+area.innerHTML = <div class="card"><p class="muted">Brak lektur dla klasy ${curBookGrade} — dopisz je w BOOKS.</p></div>;
 return;
 }
 area.innerHTML = <div class="grid">${list.map(b => 

@@ -501,3 +501,44 @@ renderHud();
 renderFilters();
 renderTopics();
 initPlanControls();
+    function renderBooks() {
+      const bar = document.getElementById("bookGrades");
+      bar.innerHTML = "";
+      GRADES.forEach(g => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "Klasa " + g;
+        b.className = g === curBookGrade ? "active" : "";
+        b.onclick = () => { curBookGrade = g; renderBooks(); };
+        bar.appendChild(b);
+      });
+      const area = document.getElementById("booksArea");
+      const list = BOOKS.filter(b => b.grade === curBookGrade);
+      if (!list.length) {
+        area.innerHTML = '<div class="card"><p class="muted">Brak lektur dla tej klasy.</p></div>';
+        return;
+      }
+      area.innerHTML = "";
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      list.forEach(b => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML =
+          "<h3>" + b.title + "</h3>" +
+          '<p class="muted">' + b.author + " • klasa " + b.grade + "</p>" +
+          "<p>" + b.plot + "</p>" +
+          "<p><strong>Motywy:</strong> " + b.themes + "</p>" +
+          "<p><strong>Pułapka na teście:</strong> " + b.trap + "</p>";
+        grid.appendChild(card);
+      });
+      area.appendChild(grid);
+    }
+
+    renderHud();
+    renderFilters();
+    renderTopics();
+    initPlanControls();
+  </script>
+</body>
+</html>

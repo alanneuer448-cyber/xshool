@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>xwshool</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #f7f4ff; min-height: 100vh;
+      background: radial-gradient(circle at 20% 15%, #5c255c, transparent 38%), linear-gradient(160deg, #070413, #1b0e38); }
+    .moon { position: fixed; top: 28px; right: 7vw; width: 70px; height: 70px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff, #ffbee2 60%, #b48cff); box-shadow: 0 0 40px #ff9fd288; pointer-events: none; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h1 { text-align: center; font-size: clamp(2.5rem, 8vw, 4.5rem); margin: 0 0 8px; color: #ffb3dc; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+    button, select, input { font: inherit; color: #fff; background: #221746; border: 1px solid #ff9fd255; border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+    button.on { background: #b84592; border-color: transparent; }
+    .card { background: #140f2bcc; border: 1px solid #ff9fd244; border-radius: 14px; padding: 16px; margin-top: 12px; }
+    .ok { background: #1f6f52; }
+    .bad { background: #7f293b; }
+    .hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="moon"></div>
+  <div class="wrap">
+    <h1>xwshool</h1>
+    <div class="bar">
+      <span>Elo: <strong id="elo">1000</strong></span>
+      <button id="premBtn" type="button">Premium: OFF</button>
+    </div>
+    <div class="bar">
+      <button class="on" id="t1" type="button">Działy i quizy</button>
+      <button id="t2" type="button">Fiszki 18h</button>
+      <button id="t3" type="button">Lektury</button>
+    </div>
+    <div id="v1">
+      <div class="bar" id="grades"></div>
+      <div class="bar" id="subjects"></div>
+      <div id="out"></div>
+    </div>
+    <div id="v2" class="hide">
+      <div class="card">
+        <div class="bar">
+          <select id="pg"></select>
+          <select id="ps"></select>
+          <input id="pd" type="date" />
+          <button id="psave" type="button">Zapisz sprawdzian</button>
+        </div>
+        <p id="pinfo"></p>
+        <div id="fout"></div>
+      </div>
+    </div>
+    <div id="v3" class="hide">
+      <div class="bar" id="bgrades"></div>
+      <div id="bout"></div>
+    </div>
+  </div>
+  <script>
+    var grades = [4, 5, 6, 7, 8];
+    var subjects = ["Matematyka", "Język polski", "Historia", "Biologia"];
+    var topics = [
+      { g: 4, s: "Matematyka", t: "Ułamki zwykłe", w: "Licznik mówi ile bierzesz, mianownik na ile części dzielisz.",
+        q: [
+          { q: "3 kawałki z 8 to:", a: ["3/8", "8/3", "3/5"], ok: 0 },
+          { q: "1/8 + 4/8 =", a: ["5/16", "5/8", "4/8"], ok: 1 }
+        ],
+        e: [{ q: "1/4 godziny to ile minut?", a: ["10", "15", "20"], ok: 1 }],
+        c: [["Licznik", "Liczba nad kreską"], ["Mianownik", "Liczba pod kreską"]]
+      },
+      { g: 7, s: "Matematyka", t: "Procenty", w: "10% to przecinek w lewo. 5% to połowa z 10%.",
+        q: [
+          { q: "10% z 340 =", a: ["3,4", "34", "68"], ok: 1 },
+          { q: "15% z 60 =", a: ["6", "9", "12"], ok: 1 }
+        ],
+        e: [{ q: "200 zł +10% i potem -10% =", a: ["200 zł", "198 zł", "190 zł"], ok: 1 }],
+        c: [["10%", "Przecinek o 1 w lewo"], ["1%", "Podziel przez 100"]]
+      },
+      { g: 6, s: "Język polski", t: "Części mowy", w: "Przymiotnik: jaki? Przysłówek: jak?",
+        q: [{ q: "Przysłówek to:", a: ["szybki", "szybko", "szybkość"], ok: 1 }],
+        e: [{ q: "'Bieganie' to:", a: ["czasownik", "rzeczownik", "przysłówek"], ok: 1 }],
+        c: [["Bieganie", "Rzeczownik, nie czasownik"]]
+      }
+    ];
+    var books = [
+      { g: 4, t: "Akademia pana Kleksa", d: "Adaś trafia do szkoły wyobraźni. Wątek szpaka Mateusza i lalki Alojzego." },
+      { g: 7, t: "Zemsta", d: "Spór Cześnika i Rejenta o mur, w tle ślub Klary i Wacława oraz Papkin." },
+      { g: 8, t: "Kamienie na szaniec", d: "Rudy, Alek i Zośka w okupowanej Warszawie — Mały Sabotaż i akcja pod Arsenałem." }
+    ];
+    var st = JSON.parse(localStorage.getItem("xw2") || "null") || { elo: 1000, prem: false, reset: 0, done: [], plan: null };
+    var cg = 7, cs = "Matematyka", bg = 7;
+    function save() {
+      localStorage.setItem("xw2", JSON.stringify(st));
+      document.getElementById("elo").textContent = st.elo;
+      document.getElementById("premBtn").textContent = st.prem ? "Premium: ON" : "Premium: OFF";
+    }
+    function el(tag, txt, cls) {
+      var x = document.createElement(tag);
+      if (txt) x.textContent = txt;
+      if (cls) x.className = cls;
+      return x;
+    }
+    function tab(n) {
+      document.getElementById("v1").className = n === 1 ? "" : "hide";
+      document.getElementById("v2").className = n === 2 ? "" : "hide";
+      document.getElementById("v3").className = n === 3 ? "" : "hide";
+      document.getElementById("t1").className = n === 1 ? "on" : "";
+      document.getElementById("t2").className = n === 2 ? "on" : "";
+      document.getElementById("t3").className = n === 3 ? "on" : "";
+      if (n === 2) drawFlash();
+      if (n === 3) drawBooks();
+    }
+    function quiz(box, arr, plus) {
+      var i = 0;
+      function step() {
+        box.innerHTML = "";
+        var it = arr[i];
+        box.appendChild(el("p", (i + 1) + "/" + arr.length + ". " + it.q));
+        it.a.forEach(function (ans, idx) {
+          var b = el("button", ans);
+          b.onclick = function () {
+            var ok = idx === it.ok;
+            b.className = ok ? "ok" : "bad";
+            st.elo = Math.max(100, st.elo + (ok ? plus : -4));
+            save();
+            if (i + 1 < arr.length) {
+              var nx = el("button", "Dalej");
+              nx.onclick = function () { i++; step(); };
+              box.appendChild(nx);
+            }
+          };
+          box.appendChild(b);
+        });
+      }
+      step();
+    }
+    function drawTopics() {
+      var gb = document.getElementById("grades");
+      var sb = document.getElementById("subjects");
+      var out = document.getElementById("out");
+      gb.innerHTML = ""; sb.innerHTML = ""; out.innerHTML = "";
+      grades.forEach(function (g) {
+        var b = el("button", "Klasa " + g, g === cg ? "on" : "");
+        b.onclick = function () { cg = g; drawTopics(); };
+        gb.appendChild(b);
+      });
+      subjects.forEach(function (s) {
+        var b = el("button", s, s === cs ? "on" : "");
+        b.onclick = function () { cs = s; drawTopics(); };
+        sb.appendChild(b);
+      });
+      var list = topics.filter(function (x) { return x.g === cg && x.s === cs; });
+      if (!list.length) { out.appendChild(el("div", "Brak działu dla tej pary.", "card")); return; }
+      list.forEach(function (x) {
+        var c = el("div", "", "card");
+        c.appendChild(el("h3", x.t));
+        c.appendChild(el("p", x.w));
+        var slot = el("div");
+        var qb = el("button", "Quiz");
+        qb.onclick = function () { quiz(slot, x.q, 10); };
+        var eb = el("button", "Sprawdzian Premium");
+        eb.onclick = function () {
+          if (!st.prem) { slot.textContent = "Włącz Premium: ON u góry."; return; }
+          quiz(slot, x.e, 18);
+        };
+        c.appendChild(qb); c.appendChild(eb); c.appendChild(slot);
+        out.appendChild(c);
+      });
+    }
+    function drawFlash() {
+      var now = Date.now();
+      if (now >= st.reset) { st.reset = now + 18 * 3600 * 1000; st.done = []; save(); }
+      var h = Math.max(1, Math.ceil((st.reset - now) / 3600000));
+      document.getElementById("pinfo").textContent = "Reset za ok. " + h + " godz." + (st.plan ? " | " + st.plan : "");
+      var pool = topics.reduce(function (acc, t) {
+        t.c.forEach(function (pair, k) { acc.push({ id: t.t + k, f: pair[0], b: pair[1] }); });
+        return acc;
+      }, []).filter(function (c) { return st.done.indexOf(c.id) === -1; });
+      var fo = document.getElementById("fout");
+      fo.innerHTML = "";
+      if (!pool.length) { fo.textContent = "Koniec na dziś."; return; }
+      var cur = pool[0], flip = false;
+      var box = el("button", cur.f);
+      box.onclick = function () { flip = !flip; box.textContent = flip ? cur.b : cur.f; };
+      var ok = el("button", "Umiem (+8 Elo)");
+      ok.onclick = function () { st.done.push(cur.id); st.elo += 8; save(); drawFlash(); };
+      fo.appendChild(box); fo.appendChild(ok);
+    }
+    function drawBooks() {
+      var bb = document.getElementById("bgrades");
+      var bo = document.getElementById("bout");
+      bb.innerHTML = ""; bo.innerHTML = "";
+      grades.forEach(function (g) {
+        var b = el("button", "Klasa " + g, g === bg ? "on" : "");
+        b.onclick = function () { bg = g; drawBooks(); };
+        bb.appendChild(b);
+      });
+      books.filter(function (x) { return x.g === bg; }).forEach(function (x) {
+        var c = el("div", "", "card");
+        c.appendChild(el("h3", x.t));
+        c.appendChild(el("p", x.d));
+        bo.appendChild(c);
+      });
+    }
+    grades.forEach(function (g) { document.getElementById("pg").add(new Option("Klasa " + g, g)); });
+    subjects.forEach(function (s) { document.getElementById("ps").add(new Option(s, s)); });
+    document.getElementById("psave").onclick = function () {
+      st.plan = "Klasa " + document.getElementById("pg").value + " " + document.getElementById("ps").value + " " + document.getElementById("pd").value;
+      save(); drawFlash();
+    };
+    document.getElementById("premBtn").onclick = function () { st.prem = !st.prem; save(); };
+    document.getElementById("t1").onclick = function () { tab(1); };
+    document.getElementById("t2").onclick = function () { tab(2); };
+    document.getElementById("t3").onclick = function () { tab(3); };
+    save();
+    drawTopics();
+  </script>
+</body>
+</html>
